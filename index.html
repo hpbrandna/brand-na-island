@@ -1443,20 +1443,15 @@
 
     async function initCloudSync() {
       try {
-        // GITHUB PAGES SETUP:
-        // Replace `null` below with your own Firebase config object from the Firebase Console
-        // to enable live cross-device multiplayer when hosted outside this preview.
-        const YOUR_FIREBASE_CONFIG = null;
-        /*
         const YOUR_FIREBASE_CONFIG = {
-          apiKey: "YOUR_API_KEY",
-          authDomain: "YOUR_PROJECT.firebaseapp.com",
-          projectId: "YOUR_PROJECT_ID",
-          storageBucket: "YOUR_PROJECT.appspot.com",
-          messagingSenderId: "YOUR_SENDER_ID",
-          appId: "YOUR_APP_ID"
+          apiKey: "AIzaSyC3WW9zgMg6SxhwEMvK2-z85XMb4xXmwjs",
+          authDomain: "brand-na-island-server.firebaseapp.com",
+          projectId: "brand-na-island-server",
+          storageBucket: "brand-na-island-server.firebasestorage.app",
+          messagingSenderId: "38526546191",
+          appId: "1:38526546191:web:bc655f65fca15e49880e7a",
+          measurementId: "G-DQ4RHKJDGM"
         };
-        */
 
         const hasEnvConfig = typeof __firebase_config !== 'undefined' && __firebase_config;
         const firebaseConfig = hasEnvConfig ? JSON.parse(__firebase_config) : YOUR_FIREBASE_CONFIG;
