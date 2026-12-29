@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Version 1 — Brand N/A Island Multiplayer (index3)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b0d10;
+      font-family: 'Inter', sans-serif;
+      color: #f3f4f6;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .hud-panel {
+      background: rgba(10, 12, 15, 0.82);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .hud-btn {
+      transition: all 0.16s ease;
+    }
+    .hud-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+    .hud-btn.active {
+      background: #ffffff;
+      color: #0b0d10;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .color-swatch:hover { transform: scale(1.12); }
+    .color-swatch.active { border-color: #ffffff; transform: scale(1.15); }
+    .compass-ring {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: radial-gradient(circle at center, rgba(255,255,255,0.06) 0%, rgba(10,12,15,0.85) 75%);
+    }
+    #compass-rose {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      will-change: transform;
+    }
+    .hud-scroll::-webkit-scrollbar { width: 4px; }
+    .hud-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.22); border-radius: 4px; }
+    .fade-out { opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+  </style>
+  <!-- Three.js r128 & OrbitControls -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- FRIENDLY JOIN SCREEN OVERLAY -->
+  <div id="join-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/30 backdrop-blur-[2px] transition-opacity duration-300">
+    <div class="hud-panel rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-white/20 text-center">
+      <h1 class="text-base font-bold tracking-[0.22em] uppercase text-white mb-1">Brand N/A Island</h1>
+      <p class="text-[11px] text-zinc-400 mb-4">Qikero Village · Multiplayer v1</p>
+
+      <!-- Live Room Status Pill -->
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-mono mb-5">
+        <span id="join-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="join-mp-count" class="text-white font-semibold">1/20</span>
+        <span class="text-zinc-400">online</span>
+        <span class="text-zinc-600">·</span>
+        <span id="join-status-text" class="text-zinc-300">Connecting...</span>
+      </div>
+
+      <!-- Display Name (Max 10 chars/symbols) -->
+      <div class="text-left mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="join-username" class="text-[10px] uppercase tracking-wider text-zinc-400 font-medium">Display Name</label>
+          <span id="join-name-count" class="text-[10px] font-mono text-zinc-500">0/10</span>
+        </div>
+        <input id="join-username" type="text" maxlength="10" autocomplete="off" placeholder="Up to 10 letters/symbols"
+          class="w-full text-sm px-3 py-2 rounded-xl bg-white/10 border border-white/20 text-white placeholder-zinc-500 focus:outline-none focus:border-white/60 select-text" />
+        <p id="join-name-error" class="hidden text-[11px] text-rose-400 mt-1.5 font-medium"></p>
+      </div>
+
+      <!-- Avatar Picker -->
+      <div class="text-left mb-4">
+        <div class="text-[10px] uppercase tracking-wider text-zinc-400 mb-2 font-medium">Character Model</div>
+        <div class="grid grid-cols-4 gap-2 mb-3">
+          <button type="button" data-join-glyph="犬" class="join-glyph-btn hud-btn active text-lg py-2 rounded-xl border border-white/15 bg-white/5 font-bold">犬</button>
+          <button type="button" data-join-glyph="Q" class="join-glyph-btn hud-btn text-lg py-2 rounded-xl border border-white/15 bg-white/5 font-bold">Q</button>
+          <button type="button" data-join-glyph="A" class="join-glyph-btn hud-btn text-lg py-2 rounded-xl border border-white/15 bg-white/5 font-bold">A</button>
+          <input id="join-custom-glyph" type="text" maxlength="2" placeholder="?" class="text-center text-base font-bold rounded-xl bg-white/10 border border-white/20 text-white placeholder-zinc-500 focus:outline-none focus:border-white/60 select-text" />
+        </div>
+
+        <div class="text-[10px] uppercase tracking-wider text-zinc-400 mb-2 font-medium">Color</div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <button type="button" data-join-color="#ffffff" class="color-swatch active" style="background:#ffffff"></button>
+            <button type="button" data-join-color="#38bdf8" class="color-swatch" style="background:#38bdf8"></button>
+            <button type="button" data-join-color="#4ade80" class="color-swatch" style="background:#4ade80"></button>
+            <button type="button" data-join-color="#facc15" class="color-swatch" style="background:#facc15"></button>
+            <button type="button" data-join-color="#f472b6" class="color-swatch" style="background:#f472b6"></button>
+            <button type="button" data-join-color="#fb923c" class="color-swatch" style="background:#fb923c"></button>
+          </div>
+          <input id="join-color-picker" type="color" value="#ffffff" title="Custom color" class="w-7 h-7 rounded-full cursor-pointer bg-transparent border border-white/20 p-0 shrink-0" />
+        </div>
+      </div>
+
+      <!-- Primary Action -->
+      <button id="join-enter-btn" class="w-full py-3 rounded-xl bg-white text-[#0b0d10] font-bold text-xs tracking-[0.18em] uppercase hover:bg-zinc-200 active:scale-[0.98] transition shadow-lg">
+        Join Island
+      </button>
+
+      <p class="text-[10px] text-zinc-400 mt-3">WASD / Arrows to walk · Space to jump · Enter to chat</p>
+    </div>
+  </div>
+
+  <!-- TOP-LEFT COLLAPSED HUD MENU -->
+  <div id="hud-left" class="fixed top-4 left-4 z-10 w-64 sm:w-72 max-h-[calc(100vh-2rem)] overflow-y-auto hud-scroll pointer-events-none hidden">
+    <div class="hud-panel rounded-xl p-3 shadow-2xl pointer-events-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" id="hud-dot"></span>
+          <div class="truncate">
+            <h1 class="text-[11px] font-bold tracking-[0.16em] uppercase text-white leading-tight">Brand N/A</h1>
+            <p class="text-[10px] font-mono text-zinc-400 leading-tight"><span id="mp-count">1/20</span> online · <span id="mp-status" class="text-emerald-400">Connecting...</span></p>
+          </div>
+        </div>
+        <button id="toggle-sidebar" class="text-[10px] px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white border border-white/15 font-mono transition shrink-0">MENU</button>
+      </div>
+
+      <div id="sidebar-body" class="hidden border-t border-white/15 pt-3 mt-3">
+        <!-- Camera Presets -->
+        <div class="mb-3">
+          <div class="text-[10px] uppercase tracking-wider text-zinc-400 mb-1.5 font-medium">Camera Presets</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="cam-map" class="hud-btn text-[11px] py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 text-left">Map View</button>
+            <button id="cam-overview" class="hud-btn text-[11px] py-1.5 px-2.5 rounded-lg border border-white/1
