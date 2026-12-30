@@ -172,7 +172,7 @@
               <span id="status-plots" class="text-[10px] font-mono">ON</span>
             </button>
             <button id="toggle-forest" class="hud-btn active text-[11px] py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 flex items-center justify-between">
-              <span>3072 Forest &amp; 3073 ft Mtn</span>
+              <span>3072 Forest &amp; 3072 ft Mtn</span>
               <span id="status-forest" class="text-[10px] font-mono">ON</span>
             </button>
             <button id="toggle-volcano" class="hud-btn active text-[11px] py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 flex items-center justify-between">
@@ -752,7 +752,7 @@
     }
 
     /**
-     * Compute walkable ground height across Qikero Village, Bridge, Beach, and 3072 Forest
+     * Compute walkable ground height across Qikero Village, Bridge, Beach, 3072 ft Mountain, and Volcano Island
      */
     function getGroundHeight(x, z) {
       // Qikero Village main plaza
@@ -768,8 +768,28 @@
       if (Math.hypot(x - px, z - pz) < 2.6) {
         return 0.95 + Math.sin(t * Math.PI) * 1.6;
       }
-      // 3072 Forest island
-      if (Math.hypot(x - 34, z + 56) < 18.5) return 0.6;
+      // 3072 Forest island and its sculpted 3072 ft mountain
+      if (Math.hypot(x - 34, z + 56) < 18.5) {
+        const mountainX = x - 42;
+        const mountainZ = z + 62;
+        const r1 = Math.hypot(mountainX + 4, mountainZ + 4);
+        const r2 = Math.hypot(mountainX - 8, mountainZ - 3);
+        const h1 = Math.max(0, 18 - r1 * 1.15);
+        const h2 = Math.max(0, 12 - r2 * 1.05);
+        const ridge = Math.sin(mountainX * 0.4) * Math.cos(mountainZ * 0.35) * 1.1;
+        const mountainHeight = Math.max(0, Math.max(h1, h2) + (h1 > 0 || h2 > 0 ? ridge : 0));
+        return mountainHeight > 0 ? 0.2 + mountainHeight : 0.6;
+      }
+      // Volcano Island: the outer cone is deliberately very steep and is capped
+      // below the summit, so players can make partial progress but cannot reach the crater.
+      const volcanoDX = x + 54;
+      const volcanoDZ = z + 38;
+      const volcanoRadius = Math.hypot(volcanoDX, volcanoDZ);
+      if (volcanoRadius < 23) {
+        if (volcanoRadius > 15) return 0.8;
+        const coneHeight = 25 * (1 - volcanoRadius / 15);
+        return Math.min(coneHeight, 18.5);
+      }
       return -0.65;
     }
 
@@ -1103,7 +1123,7 @@
     }
 
     /**
-     * Build 3072 Forest island and the sculpted checkered heightfield for The 3073 ft Mountain
+     * Build 3072 Forest island and the sculpted checkered heightfield for The 3072 ft Mountain
      */
     function build3072ForestIsland() {
       forestMountainGroup = new THREE.Group();
@@ -1113,7 +1133,7 @@
       base.receiveShadow = true;
       forestMountainGroup.add(base);
 
-      // Sculpted heightfield for The 3073 ft Mountain
+      // Sculpted heightfield for The 3072 ft Mountain
       const mtnGeo = new THREE.PlaneGeometry(46, 42, 32, 32);
       mtnGeo.rotateX(-Math.PI / 2);
       const pos = mtnGeo.attributes.position;
