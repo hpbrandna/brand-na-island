@@ -362,9 +362,12 @@
       canvas.height = size;
       const ctx = canvas.getContext('2d');
 
-      const text = (glyph || '犬').trim().slice(0, 4) || '犬';
-      const fontSize = text.length === 1 ? 180 : text.length === 2 ? 120 : 84;
-      ctx.font = `700 ${fontSize}px "Inter", "Hiragino Sans", sans-serif`;
+      const text = (glyph || '犬').trim().slice(0, 10) || '犬';
+      const fontFamily = '"Inter", "Hiragino Sans", sans-serif';
+      ctx.font = `700 180px ${fontFamily}`;
+      const textWidth = ctx.measureText(text).width;
+      const fontSize = Math.min(180, 224 * 180 / textWidth);
+      ctx.font = `700 ${fontSize}px ${fontFamily}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
@@ -379,7 +382,7 @@
       backCanvas.width = size;
       backCanvas.height = size;
       const bctx = backCanvas.getContext('2d');
-      bctx.font = `700 ${fontSize}px "Inter", "Hiragino Sans", sans-serif`;
+      bctx.font = `700 ${fontSize}px ${fontFamily}`;
       bctx.textAlign = 'center';
       bctx.textBaseline = 'middle';
       bctx.fillStyle = '#111827';
@@ -659,7 +662,7 @@
      * Swap the floating 3D character symbol and color
      */
     function setCharacterGlyph(glyph, btnId = null, color = activeCharColor) {
-      const cleanGlyph = (glyph || '犬').trim().slice(0, 4) || '犬';
+      const cleanGlyph = (glyph || '犬').trim().slice(0, 10) || '犬';
       activeCharGlyph = cleanGlyph;
       activeCharColor = color || '#ffffff';
 
@@ -1218,6 +1221,7 @@
       enterButton?.addEventListener('click', () => {
         const name = (nameInput?.value || '').trim();
         if (nameError) nameError.classList.add('hidden');
+        if (name) setCharacterGlyph(name);
         const nameLabel = document.getElementById('joined-player-name');
         if (nameLabel) nameLabel.textContent = name ? ` · ${name}` : '';
         overlay?.classList.add('hidden');
