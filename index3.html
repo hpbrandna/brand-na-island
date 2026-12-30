@@ -218,13 +218,13 @@
           </div>
           <div class="grid grid-cols-2 gap-1.5 mb-2">
             <button id="mp-add-bot" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">+ Add Bot (0/5)</button>
-            <button id="mp-clear-bots" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">Clear Bots</button>
+            <button id="mp-clear-bots" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">Clear All Bots</button>
           </div>
           <div class="flex items-center gap-1.5">
             <input id="chat-input" type="text" maxlength="48" placeholder="Say something..." class="w-full text-[11px] px-2 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder-zinc-400 focus:outline-none focus:border-white/50 select-text" />
             <button id="chat-send" class="hud-btn text-[10px] px-2.5 py-1.5 rounded-lg border border-white/20 bg-white/10 text-white font-semibold shrink-0">SEND</button>
           </div>
-          <p class="text-[9px] text-zinc-400 mt-1.5 leading-tight">Share this file or link to play together across devices (max 200 players, 5 local bots).</p>
+          <p class="text-[9px] text-zinc-400 mt-1.5 leading-tight">Shared bots are visible to everyone; adding is capped at 5 and clearing removes them for everyone.</p>
         </div>
       </div>
     </div>
@@ -294,6 +294,7 @@
     // Lightweight Multiplayer State (Max 200 Players, 5 Local Bots)
     const MAX_PLAYERS = 200;
     const MAX_BOTS = 5;
+    window.__MAX_BOTS = MAX_BOTS;
     let myPlayerId = 'p_' + Math.random().toString(36).slice(2, 9);
     const mpChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('na_island_mp_v1') : null;
     const remotePlayers = new Map();
@@ -520,11 +521,14 @@
       const joinCount = document.getElementById('join-mp-count');
       if (joinCount) joinCount.textContent = count;
       const botCount = Array.from(remotePlayers.values()).filter((player) => player.isBot).length;
+      const cloudReady = Boolean(window.__cloudMP && window.__cloudMP.ready);
       const addBotBtn = document.getElementById('mp-add-bot');
       if (addBotBtn) {
         addBotBtn.textContent = `+ Add Bot (${botCount}/${MAX_BOTS})`;
-        addBotBtn.disabled = botCount >= MAX_BOTS || 1 + remotePlayers.size >= MAX_PLAYERS;
+        addBotBtn.disabled = !cloudReady || botCount >= MAX_BOTS || 1 + remotePlayers.size >= MAX_PLAYERS;
       }
+      const clearBotsBtn = document.getElementById('mp-clear-bots');
+      if (clearBotsBtn) clearBotsBtn.disabled = !cloudReady || botCount === 0;
     }
 
     function getOrCreateRemotePlayer(id, glyph, color, x, y, z, isBot = false) {
@@ -596,7 +600,7 @@
     function handleIncomingMultiplayer(data) {
       if (!data || !data.id || data.id === myPlayerId) return;
       if (data.type === 'state') {
-        const p = getOrCreateRemotePlayer(data.id, data.glyph, data.color, data.x, data.y, data.z, false);
+        const p = getOrCreateRemotePlayer(data.id, data.glyph, data.color, data.x, data.y, data.z, data.isBot === true);
         if (!p) return;
         p.lastSeen = performance.now();
         p.targetPos.set(data.x, data.y, data.z);
@@ -636,23 +640,49 @@
       const addBotBtn = document.getElementById('mp-add-bot');
       if (addBotBtn) {
         addBotBtn.addEventListener('click', () => {
-          const botCount = Array.from(remotePlayers.values()).filter((player) => player.isBot).length;
-          if (botCount >= MAX_BOTS || 1 + remotePlayers.size >= MAX_PLAYERS) return;
-          const id = 'bot_' + Math.random().toString(36).slice(2, 7);
-          const glyph = BOT_GLYPHS[Math.floor(Math.random() * BOT_GLYPHS.length)];
-          const color = BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
+          if (!window.__cloudMP || !window.__cloudMP.ready || !window.__cloudMP.addBot) return;
           const x = (Math.random() - 0.5) * 26;
           const z = (Math.random() - 0.5) * 20;
-          const bot = getOrCreateRemotePlayer(id, glyph, color, x, getGroundHeight(x, z), z, true);
-          if (bot) showChatBubble(bot, false, BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]);
+          const glyph = BOT_GLYPHS[Math.floor(Math.random() * BOT_GLYPHS.length)];
+          const color = BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
+          window.__cloudMP.addBot({ glyph, color, x, y: getGroundHeight(x, z), z }).then((added) => {
+            if (!added) {
+              const status = document.getElementById('mp-status');
+              if (status) {
+                status.textContent = '5 Shared Bots Max';
+                status.className = 'text-amber-400';
+              }
+            }
+          }).catch((error) => {
+            console.error('Failed to add shared bot:', error);
+            const status = document.getElementById('mp-status');
+            if (status) {
+              status.textContent = 'Bot Add Error';
+              status.className = 'text-rose-400';
+            }
+          });
         });
       }
 
       const clearBotsBtn = document.getElementById('mp-clear-bots');
       if (clearBotsBtn) {
         clearBotsBtn.addEventListener('click', () => {
-          Array.from(remotePlayers.keys()).forEach(id => {
-            if (remotePlayers.get(id).isBot) removeRemotePlayer(id);
+          if (!window.__cloudMP || !window.__cloudMP.ready || !window.__cloudMP.clearBots) return;
+          window.__cloudMP.clearBots().then((clearedCount) => {
+            if (clearedCount === 0) {
+              const status = document.getElementById('mp-status');
+              if (status) {
+                status.textContent = 'No Shared Bots';
+                status.className = 'text-zinc-400';
+              }
+            }
+          }).catch((error) => {
+            console.error('Failed to clear shared bots:', error);
+            const status = document.getElementById('mp-status');
+            if (status) {
+              status.textContent = 'Bot Clear Error';
+              status.className = 'text-rose-400';
+            }
           });
         });
       }
@@ -668,6 +698,7 @@
       }
       updatePlayerCountHUD();
     }
+    window.__updateMPHUD = updatePlayerCountHUD;
 
     /**
      * Swap the floating 3D character symbol and color
@@ -1571,7 +1602,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const statusEl = document.getElementById('mp-status');
     const setStatus = (text, cls) => {
@@ -1623,11 +1654,38 @@
 
         const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'island_players');
         const myDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'island_players', uid);
+        const botRefs = Array.from({ length: window.__MAX_BOTS }, (_, slot) => doc(playersCol, `bot_slot_${slot}`));
 
         let lastChatKey = '';
 
         window.__cloudMP = {
           ready: true,
+          addBot: (payload) => runTransaction(db, async (transaction) => {
+            const snapshots = await Promise.all(botRefs.map((botRef) => transaction.get(botRef)));
+            const availableSlot = snapshots.findIndex((snapshot) => !snapshot.exists());
+            if (availableSlot < 0) return false;
+            const botRef = botRefs[availableSlot];
+            transaction.set(botRef, {
+              id: botRef.id,
+              isBot: true,
+              glyph: payload.glyph,
+              color: payload.color,
+              x: payload.x,
+              y: payload.y,
+              z: payload.z
+            });
+            return true;
+          }),
+          clearBots: () => runTransaction(db, async (transaction) => {
+            const snapshots = await Promise.all(botRefs.map((botRef) => transaction.get(botRef)));
+            let clearedCount = 0;
+            snapshots.forEach((snapshot) => {
+              if (!snapshot.exists()) return;
+              transaction.delete(snapshot.ref);
+              clearedCount += 1;
+            });
+            return clearedCount;
+          }),
           sendState: (payload) => {
             if (!user) return;
             setDoc(myDocRef, {
@@ -1682,7 +1740,8 @@
                 color: data.color || '#ffffff',
                 x: Number(data.x) || 0,
                 y: Number(data.y) || 0.6,
-                z: Number(data.z) || 0
+                z: Number(data.z) || 0,
+                isBot: data.isBot === true
               });
 
               if (data.chatText && data.chatAt && now - data.chatAt < 6500) {
@@ -1708,6 +1767,7 @@
         });
 
         setStatus('Live Cloud Sync', 'text-emerald-400');
+        if (window.__updateMPHUD) window.__updateMPHUD();
       } catch (err) {
         setStatus('Local Tabs Only', 'text-amber-400');
       }
