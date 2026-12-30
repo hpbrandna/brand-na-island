@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Version 3 — Brand N/A Island Multiplayer</title>
+  <title>Version 4 — Brand N/A Island Multiplayer</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
@@ -84,7 +84,7 @@
       <!-- Live Room Status Pill -->
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-mono mb-5">
         <span id="join-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span id="join-mp-count" class="text-white font-semibold">1/20</span>
+        <span id="join-mp-count" class="text-white font-semibold">1/200</span>
         <span class="text-zinc-400">online</span>
         <span class="text-zinc-600">·</span>
         <span id="join-status-text" class="text-zinc-300">Connecting...</span>
@@ -141,7 +141,7 @@
       <div class="flex items-center justify-between border-b border-white/15 pb-2.5 mb-3">
         <div>
           <h1 class="text-xs font-bold tracking-[0.2em] uppercase text-white">Brand N/A Island</h1>
-          <p class="text-[11px] text-zinc-400">Version 3 · Multiplayer (20 Cap)<span id="joined-player-name"></span></p>
+          <p class="text-[11px] text-zinc-400">Version 4 · Multiplayer (200 Cap)<span id="joined-player-name"></span></p>
         </div>
         <button id="toggle-sidebar" class="text-[10px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white border border-white/15 font-mono transition">HIDE</button>
       </div>
@@ -172,7 +172,7 @@
               <span id="status-plots" class="text-[10px] font-mono">ON</span>
             </button>
             <button id="toggle-forest" class="hud-btn active text-[11px] py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 flex items-center justify-between">
-              <span>3072 Forest &amp; 3073 ft Mtn</span>
+              <span>3072 Forest &amp; 3072 ft Mtn</span>
               <span id="status-forest" class="text-[10px] font-mono">ON</span>
             </button>
             <button id="toggle-volcano" class="hud-btn active text-[11px] py-1.5 px-2.5 rounded-lg border border-white/15 bg-white/5 flex items-center justify-between">
@@ -206,25 +206,25 @@
           </div>
         </div>
 
-        <!-- Lightweight Multiplayer (Max 20 Players) -->
+        <!-- Lightweight Multiplayer (Max 200 Players, 5 Local Bots) -->
         <div class="border-t border-white/15 pt-3 mt-3">
           <div class="flex items-center justify-between mb-1.5">
             <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-medium">Multiplayer (Cloud Sync)</span>
-            <span id="mp-count" class="text-[10px] font-mono text-white bg-white/10 px-1.5 py-0.5 rounded">1/20</span>
+            <span id="mp-count" class="text-[10px] font-mono text-white bg-white/10 px-1.5 py-0.5 rounded">1/200</span>
           </div>
           <div class="flex items-center justify-between text-[9px] font-mono mb-2 px-1">
             <span class="text-zinc-400">Status:</span>
             <span id="mp-status" class="text-emerald-400">Connecting...</span>
           </div>
           <div class="grid grid-cols-2 gap-1.5 mb-2">
-            <button id="mp-add-bot" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">+ Add Bot</button>
-            <button id="mp-clear-bots" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">Clear Bots</button>
+            <button id="mp-add-bot" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">+ Add Bot (0/5)</button>
+            <button id="mp-clear-bots" class="hud-btn text-[10px] py-1.5 px-2 rounded-lg border border-white/15 bg-white/5 text-center">Clear All Bots</button>
           </div>
           <div class="flex items-center gap-1.5">
             <input id="chat-input" type="text" maxlength="48" placeholder="Say something..." class="w-full text-[11px] px-2 py-1.5 rounded-lg bg-white/10 border border-white/20 text-white placeholder-zinc-400 focus:outline-none focus:border-white/50 select-text" />
             <button id="chat-send" class="hud-btn text-[10px] px-2.5 py-1.5 rounded-lg border border-white/20 bg-white/10 text-white font-semibold shrink-0">SEND</button>
           </div>
-          <p class="text-[9px] text-zinc-400 mt-1.5 leading-tight">Share this file or link to play together across devices (max 20).</p>
+          <p class="text-[9px] text-zinc-400 mt-1.5 leading-tight">Shared bots are visible to everyone; adding is capped at 5 and clearing removes them for everyone.</p>
         </div>
       </div>
     </div>
@@ -291,8 +291,10 @@
     let isGrounded = true;
     const keysPressed = {};
 
-    // Lightweight Multiplayer State (Max 20 Players)
-    const MAX_PLAYERS = 20;
+    // Lightweight Multiplayer State (Max 200 Players, 5 Local Bots)
+    const MAX_PLAYERS = 200;
+    const MAX_BOTS = 5;
+    window.__MAX_BOTS = MAX_BOTS;
     let myPlayerId = 'p_' + Math.random().toString(36).slice(2, 9);
     const mpChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('na_island_mp_v1') : null;
     const remotePlayers = new Map();
@@ -513,8 +515,20 @@
     }
 
     function updatePlayerCountHUD() {
+      const count = `${Math.min(1 + remotePlayers.size, MAX_PLAYERS)}/${MAX_PLAYERS}`;
       const el = document.getElementById('mp-count');
-      if (el) el.textContent = `${Math.min(1 + remotePlayers.size, MAX_PLAYERS)}/${MAX_PLAYERS}`;
+      if (el) el.textContent = count;
+      const joinCount = document.getElementById('join-mp-count');
+      if (joinCount) joinCount.textContent = count;
+      const botCount = Array.from(remotePlayers.values()).filter((player) => player.isBot).length;
+      const cloudReady = Boolean(window.__cloudMP && window.__cloudMP.ready);
+      const addBotBtn = document.getElementById('mp-add-bot');
+      if (addBotBtn) {
+        addBotBtn.textContent = `+ Add Bot (${botCount}/${MAX_BOTS})`;
+        addBotBtn.disabled = !cloudReady || botCount >= MAX_BOTS || 1 + remotePlayers.size >= MAX_PLAYERS;
+      }
+      const clearBotsBtn = document.getElementById('mp-clear-bots');
+      if (clearBotsBtn) clearBotsBtn.disabled = !cloudReady || botCount === 0;
     }
 
     function getOrCreateRemotePlayer(id, glyph, color, x, y, z, isBot = false) {
@@ -586,7 +600,7 @@
     function handleIncomingMultiplayer(data) {
       if (!data || !data.id || data.id === myPlayerId) return;
       if (data.type === 'state') {
-        const p = getOrCreateRemotePlayer(data.id, data.glyph, data.color, data.x, data.y, data.z, false);
+        const p = getOrCreateRemotePlayer(data.id, data.glyph, data.color, data.x, data.y, data.z, data.isBot === true);
         if (!p) return;
         p.lastSeen = performance.now();
         p.targetPos.set(data.x, data.y, data.z);
@@ -626,22 +640,49 @@
       const addBotBtn = document.getElementById('mp-add-bot');
       if (addBotBtn) {
         addBotBtn.addEventListener('click', () => {
-          if (1 + remotePlayers.size >= MAX_PLAYERS) return;
-          const id = 'bot_' + Math.random().toString(36).slice(2, 7);
-          const glyph = BOT_GLYPHS[Math.floor(Math.random() * BOT_GLYPHS.length)];
-          const color = BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
+          if (!window.__cloudMP || !window.__cloudMP.ready || !window.__cloudMP.addBot) return;
           const x = (Math.random() - 0.5) * 26;
           const z = (Math.random() - 0.5) * 20;
-          const bot = getOrCreateRemotePlayer(id, glyph, color, x, getGroundHeight(x, z), z, true);
-          if (bot) showChatBubble(bot, false, BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]);
+          const glyph = BOT_GLYPHS[Math.floor(Math.random() * BOT_GLYPHS.length)];
+          const color = BOT_COLORS[Math.floor(Math.random() * BOT_COLORS.length)];
+          window.__cloudMP.addBot({ glyph, color, x, y: getGroundHeight(x, z), z }).then((added) => {
+            if (!added) {
+              const status = document.getElementById('mp-status');
+              if (status) {
+                status.textContent = '5 Shared Bots Max';
+                status.className = 'text-amber-400';
+              }
+            }
+          }).catch((error) => {
+            console.error('Failed to add shared bot:', error);
+            const status = document.getElementById('mp-status');
+            if (status) {
+              status.textContent = 'Bot Add Error';
+              status.className = 'text-rose-400';
+            }
+          });
         });
       }
 
       const clearBotsBtn = document.getElementById('mp-clear-bots');
       if (clearBotsBtn) {
         clearBotsBtn.addEventListener('click', () => {
-          Array.from(remotePlayers.keys()).forEach(id => {
-            if (remotePlayers.get(id).isBot) removeRemotePlayer(id);
+          if (!window.__cloudMP || !window.__cloudMP.ready || !window.__cloudMP.clearBots) return;
+          window.__cloudMP.clearBots().then((clearedCount) => {
+            if (clearedCount === 0) {
+              const status = document.getElementById('mp-status');
+              if (status) {
+                status.textContent = 'No Shared Bots';
+                status.className = 'text-zinc-400';
+              }
+            }
+          }).catch((error) => {
+            console.error('Failed to clear shared bots:', error);
+            const status = document.getElementById('mp-status');
+            if (status) {
+              status.textContent = 'Bot Clear Error';
+              status.className = 'text-rose-400';
+            }
           });
         });
       }
@@ -657,6 +698,7 @@
       }
       updatePlayerCountHUD();
     }
+    window.__updateMPHUD = updatePlayerCountHUD;
 
     /**
      * Swap the floating 3D character symbol and color
@@ -710,7 +752,7 @@
     }
 
     /**
-     * Compute walkable ground height across Qikero Village, Bridge, Beach, and 3072 Forest
+     * Compute walkable ground height across Qikero Village, Bridge, Beach, 3072 ft Mountain, and Volcano Island
      */
     function getGroundHeight(x, z) {
       // Qikero Village main plaza
@@ -726,8 +768,28 @@
       if (Math.hypot(x - px, z - pz) < 2.6) {
         return 0.95 + Math.sin(t * Math.PI) * 1.6;
       }
-      // 3072 Forest island
-      if (Math.hypot(x - 34, z + 56) < 18.5) return 0.6;
+      // 3072 Forest island and its sculpted 3072 ft mountain
+      if (Math.hypot(x - 34, z + 56) < 18.5) {
+        const mountainX = x - 42;
+        const mountainZ = z + 62;
+        const r1 = Math.hypot(mountainX + 4, mountainZ + 4);
+        const r2 = Math.hypot(mountainX - 8, mountainZ - 3);
+        const h1 = Math.max(0, 18 - r1 * 1.15);
+        const h2 = Math.max(0, 12 - r2 * 1.05);
+        const ridge = Math.sin(mountainX * 0.4) * Math.cos(mountainZ * 0.35) * 1.1;
+        const mountainHeight = Math.max(0, Math.max(h1, h2) + (h1 > 0 || h2 > 0 ? ridge : 0));
+        return mountainHeight > 0 ? 0.2 + mountainHeight : 0.6;
+      }
+      // Volcano Island: the outer cone is deliberately very steep and is capped
+      // below the summit, so players can make partial progress but cannot reach the crater.
+      const volcanoDX = x + 54;
+      const volcanoDZ = z + 38;
+      const volcanoRadius = Math.hypot(volcanoDX, volcanoDZ);
+      if (volcanoRadius < 23) {
+        if (volcanoRadius > 15) return 0.8;
+        const coneHeight = 25 * (1 - volcanoRadius / 15);
+        return Math.min(coneHeight, 18.5);
+      }
       return -0.65;
     }
 
@@ -1061,7 +1123,7 @@
     }
 
     /**
-     * Build 3072 Forest island and the sculpted checkered heightfield for The 3073 ft Mountain
+     * Build 3072 Forest island and the sculpted checkered heightfield for The 3072 ft Mountain
      */
     function build3072ForestIsland() {
       forestMountainGroup = new THREE.Group();
@@ -1071,7 +1133,7 @@
       base.receiveShadow = true;
       forestMountainGroup.add(base);
 
-      // Sculpted heightfield for The 3073 ft Mountain
+      // Sculpted heightfield for The 3072 ft Mountain
       const mtnGeo = new THREE.PlaneGeometry(46, 42, 32, 32);
       mtnGeo.rotateX(-Math.PI / 2);
       const pos = mtnGeo.attributes.position;
@@ -1560,7 +1622,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const statusEl = document.getElementById('mp-status');
     const setStatus = (text, cls) => {
@@ -1612,11 +1674,38 @@
 
         const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'island_players');
         const myDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'island_players', uid);
+        const botRefs = Array.from({ length: window.__MAX_BOTS }, (_, slot) => doc(playersCol, `bot_slot_${slot}`));
 
         let lastChatKey = '';
 
         window.__cloudMP = {
           ready: true,
+          addBot: (payload) => runTransaction(db, async (transaction) => {
+            const snapshots = await Promise.all(botRefs.map((botRef) => transaction.get(botRef)));
+            const availableSlot = snapshots.findIndex((snapshot) => !snapshot.exists());
+            if (availableSlot < 0) return false;
+            const botRef = botRefs[availableSlot];
+            transaction.set(botRef, {
+              id: botRef.id,
+              isBot: true,
+              glyph: payload.glyph,
+              color: payload.color,
+              x: payload.x,
+              y: payload.y,
+              z: payload.z
+            });
+            return true;
+          }),
+          clearBots: () => runTransaction(db, async (transaction) => {
+            const snapshots = await Promise.all(botRefs.map((botRef) => transaction.get(botRef)));
+            let clearedCount = 0;
+            snapshots.forEach((snapshot) => {
+              if (!snapshot.exists()) return;
+              transaction.delete(snapshot.ref);
+              clearedCount += 1;
+            });
+            return clearedCount;
+          }),
           sendState: (payload) => {
             if (!user) return;
             setDoc(myDocRef, {
@@ -1671,7 +1760,8 @@
                 color: data.color || '#ffffff',
                 x: Number(data.x) || 0,
                 y: Number(data.y) || 0.6,
-                z: Number(data.z) || 0
+                z: Number(data.z) || 0,
+                isBot: data.isBot === true
               });
 
               if (data.chatText && data.chatAt && now - data.chatAt < 6500) {
@@ -1697,6 +1787,7 @@
         });
 
         setStatus('Live Cloud Sync', 'text-emerald-400');
+        if (window.__updateMPHUD) window.__updateMPHUD();
       } catch (err) {
         setStatus('Local Tabs Only', 'text-amber-400');
       }
