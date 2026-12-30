@@ -84,7 +84,7 @@
       <!-- Live Room Status Pill -->
       <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/15 text-[11px] font-mono mb-5">
         <span id="join-status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span id="join-mp-count" class="text-white font-semibold">1/200</span>
+        <span id="join-mp-count" class="text-white font-semibold">1/100</span>
         <span class="text-zinc-400">online</span>
         <span class="text-zinc-600">·</span>
         <span id="join-status-text" class="text-zinc-300">Connecting...</span>
@@ -141,7 +141,7 @@
       <div class="flex items-center justify-between border-b border-white/15 pb-2.5 mb-3">
         <div>
           <h1 class="text-xs font-bold tracking-[0.2em] uppercase text-white">Brand N/A Island</h1>
-          <p class="text-[11px] text-zinc-400">Version 3 · Multiplayer (200 Cap)<span id="joined-player-name"></span></p>
+          <p class="text-[11px] text-zinc-400">Version 3 · Multiplayer (100 Cap)<span id="joined-player-name"></span></p>
         </div>
         <button id="toggle-sidebar" class="text-[10px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-white border border-white/15 font-mono transition">HIDE</button>
       </div>
@@ -206,11 +206,11 @@
           </div>
         </div>
 
-        <!-- Lightweight Multiplayer (Max 200 Players, 5 Local Bots) -->
+        <!-- Lightweight Multiplayer (Max 100 Players, 5 Shared Bots) -->
         <div class="border-t border-white/15 pt-3 mt-3">
           <div class="flex items-center justify-between mb-1.5">
             <span class="text-[10px] uppercase tracking-wider text-zinc-400 font-medium">Multiplayer (Cloud Sync)</span>
-            <span id="mp-count" class="text-[10px] font-mono text-white bg-white/10 px-1.5 py-0.5 rounded">1/200</span>
+            <span id="mp-count" class="text-[10px] font-mono text-white bg-white/10 px-1.5 py-0.5 rounded">1/100</span>
           </div>
           <div class="flex items-center justify-between text-[9px] font-mono mb-2 px-1">
             <span class="text-zinc-400">Status:</span>
@@ -291,8 +291,8 @@
     let isGrounded = true;
     const keysPressed = {};
 
-    // Lightweight Multiplayer State (Max 200 Players, 5 Local Bots)
-    const MAX_PLAYERS = 200;
+    // Lightweight Multiplayer State (Max 100 Players, 5 Shared Bots)
+    const MAX_PLAYERS = 100;
     const MAX_BOTS = 5;
     window.__MAX_BOTS = MAX_BOTS;
     let myPlayerId = 'p_' + Math.random().toString(36).slice(2, 9);
