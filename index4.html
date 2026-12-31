@@ -75,6 +75,17 @@
 <body>
   <div id="canvas-container"></div>
 
+  <audio id="bg-music" src="audio/down shine temporal.mp3" loop preload="none"></audio>
+  <button
+    id="music-toggle"
+    type="button"
+    aria-label="Turn background music on"
+    aria-pressed="false"
+    class="fixed bottom-4 right-4 z-[1000] border border-white bg-black px-3 py-2 font-mono text-xs text-white shadow-lg hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+  >
+    SOUND: OFF
+  </button>
+
   <!-- FRIENDLY JOIN SCREEN OVERLAY -->
   <div id="join-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/30 backdrop-blur-[2px] transition-opacity duration-300">
     <div class="hud-panel rounded-2xl p-6 w-full max-w-sm shadow-2xl border border-white/20 text-center">
@@ -1794,6 +1805,34 @@
     }
 
     initCloudSync();
+  </script>
+  <script>
+    const backgroundMusic = document.getElementById('bg-music');
+    const musicToggle = document.getElementById('music-toggle');
+
+    function updateMusicToggle(isPlaying) {
+      musicToggle.textContent = isPlaying ? 'SOUND: ON' : 'SOUND: OFF';
+      musicToggle.setAttribute('aria-pressed', String(isPlaying));
+      musicToggle.setAttribute('aria-label', `Turn background music ${isPlaying ? 'off' : 'on'}`);
+    }
+
+    musicToggle.addEventListener('click', async () => {
+      if (backgroundMusic.paused) {
+        try {
+          await backgroundMusic.play();
+          updateMusicToggle(true);
+        } catch (error) {
+          console.error('Unable to play background music.', error);
+        }
+        return;
+      }
+
+      backgroundMusic.pause();
+      updateMusicToggle(false);
+    });
+
+    backgroundMusic.addEventListener('pause', () => updateMusicToggle(false));
+    backgroundMusic.addEventListener('play', () => updateMusicToggle(true));
   </script>
 </body>
 </html>
